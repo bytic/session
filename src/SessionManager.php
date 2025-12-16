@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Nip\Session;
 
 use Nip\Application\Application;
@@ -11,7 +13,7 @@ use Nip\Cookie\Jar as CookieJar;
  */
 class SessionManager
 {
-    protected $id;
+    use SessionManager\HasSessionTrait;
 
     protected $_lifetime;
 

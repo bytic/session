@@ -23,7 +23,6 @@
   "prefer-stable": true,
   "autoload": {
     "psr-4": {
-      "Nip\\Session\\": "legacy",
       "Nip\\Session\\": "src"
     },
     "classmap": [
@@ -33,6 +32,14 @@
   "autoload-dev": {
     "psr-4": {
       "Bytic\\Session\\Tests\\": "tests/src"
+    }
+  },
+  "config": {
+    "allow-plugins": {
+      "phpstan/extension-installer": true,
+      "ergebnis/composer-normalize": true,
+      "dealerdirect/phpcodesniffer-composer-installer": true,
+      "bytic/phpqatools": true
     }
   }
 }

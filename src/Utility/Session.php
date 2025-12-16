@@ -46,6 +46,6 @@ class Session
      */
     public static function set(string $name, $value)
     {
-        return static::session()->getSession()->get($name, $value);
+        return static::session()->getSession()->set($name, $value);
     }
 }
