@@ -22,7 +22,7 @@ class Session
      */
     public static function get($key, $default = null)
     {
-        return static::session()->set($key, $default);
+        return static::session()->get($key, $default);
     }
 
     /**
@@ -32,7 +32,7 @@ class Session
      */
     public static function set(string $name, $value)
     {
-        return static::session()->get($name, $value);
+        return static::session()->set($name, $value);
     }
 
     /**

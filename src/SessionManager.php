@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bytic\Session;
 
+use Symfony\Component\HttpFoundation\Session\Storage\SessionStorageFactoryInterface;
+
 /**
  * Class SessionManager
  * @package Bytic\Session
@@ -13,24 +15,32 @@ class SessionManager
     use SessionManager\HasSessionTrait;
     use SessionManager\HasStorageTrait;
 
-    public function init()
+    /**
+     * @param SessionStorageFactoryInterface|null $storageFactory Creates the session storage. When null, a
+     *                                                            factory is built from the session.options config.
+     */
+    public function __construct(?SessionStorageFactoryInterface $storageFactory = null)
     {
-        $id = $this->checkRequestId();
-        $this->start($id);
+        $this->storageFactory = $storageFactory;
     }
 
-//    /**
-//     * Gets the session ID from REQUEST
-//     * @return int
-//     */
-//    public function checkRequestId()
-//    {
-//        if (isset($_REQUEST['session_id'])) {
-//            return $_REQUEST['session_id'];
-//        }
-//
-//        return false;
-//    }
+    /**
+     * Start the session, unless it is already started.
+     */
+    public function start(): bool
+    {
+        $session = $this->getSession();
+
+        return $session->isStarted() || $session->start();
+    }
+
+    /**
+     * @deprecated use start()
+     */
+    public function init()
+    {
+        $this->start();
+    }
 
     /**
      * @deprecated
@@ -55,7 +65,7 @@ class SessionManager
      */
     public function setLifetime($lifetime)
     {
-        $this->getStorage()->setOptions(['cookie_lifetime' => $lifetime]);
+        $this->setStorageOptions(['cookie_lifetime' => $lifetime]);
 
         return $this;
     }
@@ -66,9 +76,8 @@ class SessionManager
     public function setRootDomain($domain)
     {
         if ('localhost' !== $domain) {
-            ini_set('session.cookie_domain', '.' . $domain);
+            $this->setStorageOptions(['cookie_domain' => '.' . $domain]);
         }
-        $this->getStorage()->setOptions(['cookie_domain' => $domain]);
     }
 
     /**

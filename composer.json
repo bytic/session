@@ -11,11 +11,12 @@
   ],
   "homepage": "https://github.com/bytic/session",
   "require": {
-    "php": "^7.2 || ^8.0",
+    "php": "^8.0",
     "bytic/package-base": "^1.0||^2.0",
-    "symfony/http-foundation": "^5.0 || ^6.0 || ^7.0"
+    "symfony/http-foundation": "^5.4 || ^6.0 || ^7.0"
   },
   "require-dev": {
+    "bytic/config": "^1.0 || ^2.0",
     "bytic/http": "^1.0 || ^2.0",
     "bytic/phpqatools": "^1.0"
   },

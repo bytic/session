@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace Bytic\Session\Middleware;
 
-use Bytic\Http\Request;
 use Bytic\Session\SessionManager;
 use Nip\Http\ServerMiddleware\Middlewares\ServerMiddlewareInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Class StartSession
- * @package Bytic\Session\Middleware
+ * Sets the session on the request, starts it, and saves it before the response is sent.
  */
 class StartSession implements ServerMiddlewareInterface
 {
@@ -23,13 +22,6 @@ class StartSession implements ServerMiddlewareInterface
      * @var SessionManager
      */
     protected $manager;
-
-    /**
-     * Indicates if the session was handled for the current request.
-     *
-     * @var bool
-     */
-    protected $sessionHandled = false;
 
     /**
      * Create a new session middleware.
@@ -44,53 +36,40 @@ class StartSession implements ServerMiddlewareInterface
      */
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        if ($this->sessionHandled) {
+        // Only the call that started the session saves it, so nested calls leave it open
+        $started = $this->startSession($request);
+
+        try {
             return $handler->handle($request);
+        } finally {
+            if ($started) {
+                $this->saveSession();
+            }
         }
-
-        $this->sessionHandled = true;
-        $this->startSession($request);
-
-        return $handler->handle($request);
     }
 
     /**
      * Start the session for the given request.
      *
-     * @param ServerRequestInterface|Request $request
+     * @return bool Whether this call started the session
      */
-    protected function startSession(ServerRequestInterface $request)
+    protected function startSession(ServerRequestInterface $request): bool
+    {
+        $symfonyRequest = $this->toSymfonyRequest($request);
+        $this->manager->setRequest($symfonyRequest);
+
+        $session = $this->manager->getSession();
+        $symfonyRequest?->setSession($session);
+
+        return !$session->isStarted() && $session->start();
+    }
+
+    protected function saveSession(): void
     {
         $session = $this->manager->getSession();
-        $request->setSession($session);
-        if (!$session->isStarted()) {
-            $session->start();
+        if ($session->isStarted()) {
+            $session->save();
         }
-//        $request->setSessionFactory(
-//            function () use ($request) {
-//                if ($request->isCLI() == false) {
-//                    $requestHTTP = $request->getHttp();
-//                    $domain = $requestHTTP->getRootDomain();
-
-//            if (!$sessionManager->isAutoStart()) {
-//                $sessionManager->setRootDomain($domain);
-////                $sessionManager->setLifetime(config('SESSION.lifetime'));
-//            }
-//
-//            if ($domain != 'localhost') {
-//                CookieJar::instance()->setDefaults(
-//                    ['domain' => '.' . $domain]
-//                );
-//            }
-//            $sessionManager->init();
-//                }
-//                if ($session && !$session->isStarted()) {
-//                    $sessionId = $request->cookies->get($session->getName(), '');
-//                    $session->setId($sessionId);
-//                }
-//                return $session;
-//            }
-//        );
     }
 
     public function getManager(): SessionManager
@@ -98,8 +77,12 @@ class StartSession implements ServerMiddlewareInterface
         return $this->manager;
     }
 
-    public function __destruct()
+    private function toSymfonyRequest(ServerRequestInterface $request): ?Request
     {
-        $this->manager->getSession()->save();
+        if ($request instanceof Request) {
+            return $request;
+        }
+
+        return method_exists($request, 'getSymfonyRequest') ? $request->getSymfonyRequest() : null;
     }
 }
