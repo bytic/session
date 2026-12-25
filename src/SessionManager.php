@@ -47,7 +47,7 @@ class SessionManager
      */
     public function reinitialize($id = false)
     {
-//        $this->getSession()->save();
+        //        $this->getSession()->save();
     }
 
     /**
