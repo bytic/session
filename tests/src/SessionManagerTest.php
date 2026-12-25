@@ -98,6 +98,74 @@ class SessionManagerTest extends AbstractTest
         self::assertSame('kept', $_SESSION['legacy']);
     }
 
+    /**
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    #[\PHPUnit\Framework\Attributes\PreserveGlobalState(false)]
+    public function testVisitorsInOneProcessGetSeparateSessions()
+    {
+        ini_set('session.use_cookies', '0');
+        ini_set('session.cache_limiter', '');
+        ini_set('session.save_path', sys_get_temp_dir());
+        $manager = new SessionManager();
+
+        $manager->useRequest(Request::create('/'));
+        $manager->start();
+        $manager->getSession()->set('user', 'first');
+        $firstId = $manager->getId();
+        $manager->save();
+
+        $manager->useRequest(Request::create('/'));
+        $manager->start();
+        self::assertNotSame($firstId, $manager->getId());
+        self::assertNull($manager->getSession()->get('user'));
+        $manager->save();
+
+        // The first visitor comes back with their cookie
+        $cookies = [$manager->getSession()->getName() => $firstId];
+        $manager->useRequest(Request::create('/', 'GET', [], $cookies));
+        $manager->start();
+        self::assertSame($firstId, $manager->getId());
+        self::assertSame('first', $manager->getSession()->get('user'));
+        $manager->getSession()->invalidate();
+        $manager->save();
+    }
+
+    public function testInvalidSessionCookieIsIgnored()
+    {
+        $manager = new SessionManager();
+        $manager->setStorage(new MockArraySessionStorage('SID'));
+        $manager->start();
+        $manager->save();
+
+        foreach (['../../etc/passwd', ['array']] as $value) {
+            $manager->useRequest(Request::create('/', 'GET', [], ['SID' => $value]));
+            self::assertSame('', $manager->getId());
+            $manager->start();
+            $manager->save();
+        }
+    }
+
+    public function testIdChosenByApplicationIsKept()
+    {
+        $manager = new SessionManager();
+        $manager->setStorage(new MockArraySessionStorage());
+        $manager->start();
+        $manager->save();
+
+        $manager->getSession()->setId('chosen');
+        $manager->useRequest(Request::create('/'));
+
+        self::assertSame('chosen', $manager->getId());
+    }
+
+    public function testIsAutoStartReadsPhpSetting()
+    {
+        self::assertSame((bool) ini_get('session.auto_start'), (new SessionManager())->isAutoStart());
+    }
+
     public function testUsesInjectedStorageFactory()
     {
         $manager = new SessionManager(new MockFileSessionStorageFactory());

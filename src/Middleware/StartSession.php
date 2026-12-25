@@ -43,7 +43,7 @@ class StartSession implements ServerMiddlewareInterface
             return $handler->handle($request);
         } finally {
             if ($started) {
-                $this->saveSession();
+                $this->manager->save();
             }
         }
     }
@@ -56,20 +56,12 @@ class StartSession implements ServerMiddlewareInterface
     protected function startSession(ServerRequestInterface $request): bool
     {
         $symfonyRequest = $this->toSymfonyRequest($request);
-        $this->manager->setRequest($symfonyRequest);
+        $this->manager->useRequest($symfonyRequest);
 
         $session = $this->manager->getSession();
         $symfonyRequest?->setSession($session);
 
         return !$session->isStarted() && $session->start();
-    }
-
-    protected function saveSession(): void
-    {
-        $session = $this->manager->getSession();
-        if ($session->isStarted()) {
-            $session->save();
-        }
     }
 
     public function getManager(): SessionManager
