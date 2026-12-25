@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Bytic\Session;
 
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Session\Storage\SessionStorageFactoryInterface;
+
 /**
  * Class SessionManager
  * @package Bytic\Session
@@ -13,31 +16,80 @@ class SessionManager
     use SessionManager\HasSessionTrait;
     use SessionManager\HasStorageTrait;
 
-    public function init()
+    /**
+     * Id of the session this manager saved last.
+     */
+    protected ?string $savedId = null;
+
+    /**
+     * @param SessionStorageFactoryInterface|null $storageFactory Creates the session storage. When null, a
+     *                                                            factory is built from the session.options config.
+     */
+    public function __construct(?SessionStorageFactoryInterface $storageFactory = null)
     {
-        $id = $this->checkRequestId();
-        $this->start($id);
+        $this->storageFactory = $storageFactory;
     }
 
-//    /**
-//     * Gets the session ID from REQUEST
-//     * @return int
-//     */
-//    public function checkRequestId()
-//    {
-//        if (isset($_REQUEST['session_id'])) {
-//            return $_REQUEST['session_id'];
-//        }
-//
-//        return false;
-//    }
+    /**
+     * Start the session, unless it is already started.
+     */
+    public function start(): bool
+    {
+        $session = $this->getSession();
+
+        return $session->isStarted() || $session->start();
+    }
+
+    /**
+     * Save and close the session, if it is started.
+     */
+    public function save(): void
+    {
+        $session = $this->getSession();
+        if ($session->isStarted()) {
+            $this->savedId = $session->getId();
+            $session->save();
+        }
+    }
+
+    /**
+     * Point the manager at the visitor who sent the given request.
+     *
+     * PHP keeps the session id for as long as the process runs. In workers that handle several requests
+     * (FrankenPHP, RoadRunner, Swoole), the next visitor would otherwise get the previous visitor's session.
+     */
+    public function useRequest(?Request $request): void
+    {
+        $this->setRequest($request);
+
+        $previousId = $this->savedId;
+        $session = $this->getSession();
+        if (null === $previousId || $session->isStarted() || \PHP_SESSION_ACTIVE === session_status()) {
+            return;
+        }
+
+        $this->savedId = null;
+        // Keep an id that the application chose itself since the last save
+        if (\in_array($session->getId(), [$previousId, ''], true)) {
+            $id = $request?->cookies->all()[$session->getName()] ?? '';
+            $session->setId(\is_string($id) && preg_match('/^[a-zA-Z0-9,-]{22,250}$/D', $id) ? $id : '');
+        }
+    }
+
+    /**
+     * @deprecated use start()
+     */
+    public function init()
+    {
+        $this->start();
+    }
 
     /**
      * @deprecated
      */
     public function reinitialize($id = false)
     {
-//        $this->getSession()->save();
+        //        $this->getSession()->save();
     }
 
     /**
@@ -55,7 +107,7 @@ class SessionManager
      */
     public function setLifetime($lifetime)
     {
-        $this->getStorage()->setOptions(['cookie_lifetime' => $lifetime]);
+        $this->setStorageOptions(['cookie_lifetime' => $lifetime]);
 
         return $this;
     }
@@ -66,9 +118,8 @@ class SessionManager
     public function setRootDomain($domain)
     {
         if ('localhost' !== $domain) {
-            ini_set('session.cookie_domain', '.' . $domain);
+            $this->setStorageOptions(['cookie_domain' => '.' . $domain]);
         }
-        $this->getStorage()->setOptions(['cookie_domain' => $domain]);
     }
 
     /**
@@ -76,6 +127,6 @@ class SessionManager
      */
     public function isAutoStart()
     {
-        return ini_get('session.auto_start') && ('on' == strtolower(ini_get('session.auto_start')));
+        return filter_var(ini_get('session.auto_start'), \FILTER_VALIDATE_BOOLEAN);
     }
 }
