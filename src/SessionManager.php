@@ -41,6 +41,14 @@ class SessionManager
     }
 
     /**
+     * Whether this manager has an open session. Unlike getSession(), this never creates one.
+     */
+    public function isStarted(): bool
+    {
+        return null !== $this->session && $this->session->isStarted();
+    }
+
+    /**
      * Save and close the session, if it is started.
      */
     public function save(): void

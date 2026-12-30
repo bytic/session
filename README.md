@@ -54,3 +54,9 @@ If PHP already has an active session when the manager is first used, the manager
 
 The session is closed once the middleware finishes. Write to `$_SESSION` before that point, because later changes are
 not saved.
+
+## Flash messages
+
+With bytic/flash 2.0 or later, flash data and messages are kept in the flash bag of this session, next to the
+messages that Symfony code adds with `$session->getFlashBag()`. Nothing needs to be configured: it is used when the
+`StartSession` middleware has started the session.
