@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bytic\Session\Tests;
 
-use Bytic\Phpqa\PHPUnit\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Class AbstractTest.
