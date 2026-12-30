@@ -16,7 +16,7 @@
     "bytic/http": "^1.0 || ^2.0",
     "bytic/package-base": "^1.0||^2.0",
     "psr/http-server-middleware": "^1.0",
-    "symfony/http-foundation": "^5.4 || ^6.0 || ^7.0"
+    "symfony/http-foundation": "^5.4 || ^6.0 || ^7.0 || ^8.0"
   },
   "require-dev": {
     "bytic/config": "^1.0 || ^2.0",
