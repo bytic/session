@@ -182,6 +182,21 @@ class SessionManagerTest extends AbstractTest
         self::assertTrue($manager->start());
     }
 
+    public function testIsStarted()
+    {
+        $manager = new SessionManager();
+        self::assertFalse($manager->isStarted());
+
+        $manager->setStorage(new MockArraySessionStorage());
+        self::assertFalse($manager->isStarted());
+
+        $manager->start();
+        self::assertTrue($manager->isStarted());
+
+        $manager->save();
+        self::assertFalse($manager->isStarted());
+    }
+
     private function setSessionConfig(array $options): void
     {
         $container = new Container();
